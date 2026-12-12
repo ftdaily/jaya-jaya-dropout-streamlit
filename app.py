@@ -5,6 +5,7 @@ Cara menjalankan lokal:
     streamlit run app.py
 """
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -44,7 +45,7 @@ CATEGORY_LABELS = json.loads(CATEGORY_PATH.read_text(encoding='utf-8'))
 
 
 @st.cache_resource
-def load_model():
+def load_model(model_version):
     return joblib.load(MODEL_PATH)
 
 
@@ -266,7 +267,7 @@ if not MODEL_PATH.exists():
     )
     st.stop()
 
-model = load_model()
+model = load_model(hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest())
 
 with st.expander('Catatan penggunaan'):
     st.markdown(
