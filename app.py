@@ -70,7 +70,7 @@ def select_ya_tidak(label, default_ya):
 
 
 st.title('Prediksi Risiko Dropout')
-st.caption('Jaya Jaya Institut. Isi setelah semester 1 dan 2 selesai.')
+st.caption('Jaya Jaya Institut. Prediksi Dropout atau Graduate setelah semester 1 dan 2 selesai.')
 
 # 1) Profil mahasiswa
 st.subheader('Profil mahasiswa')
@@ -272,6 +272,7 @@ with st.expander('Catatan penggunaan'):
     st.markdown(
         '- Nilai awal hanya contoh. Ganti dengan data mahasiswa.\n'
         '- Model memakai hasil kedua semester. Hasilnya bahan pertimbangan bimbingan.\n'
+        '- Model dilatih hanya dari status Dropout dan Graduate. Mahasiswa Enrolled hanya diprediksi.\n'
         '- Batas 30% dan 50% adalah aturan tampilan, belum dikalibrasi.\n'
         '- Label kategori mengikuti UCI. Status displaced mengikuti catatan institusi.'
     )
@@ -336,7 +337,8 @@ if st.button('Prediksi risiko dropout', type='primary'):
     p1 = float(proba[0][class_index])
 
     st.subheader('Hasil prediksi')
-    st.metric('Probabilitas dropout', f'{p1 * 100:.1f}%')
+    st.metric('Skor dropout', f'{p1 * 100:.1f}%')
+    st.write('Prediksi status: **{}**'.format('Dropout' if p1 >= 0.5 else 'Graduate'))
     st.progress(min(p1, 1.0))
     if p1 < 0.30:
         risk_text = 'Risiko rendah. Pantau berkala.'
