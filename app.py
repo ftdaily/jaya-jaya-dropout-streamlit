@@ -75,17 +75,17 @@ st.subheader('Profil mahasiswa')
 col1, col2 = st.columns(2)
 with col1:
     marital_status = select_from_dict(
-        'Marital_status',
+        'Status pernikahan',
         {1: 'Single', 2: 'Married', 3: 'Widower', 4: 'Divorced',
          5: 'Facto union', 6: 'Legally separated'},
         default=1,
     )
-    gender_label = st.selectbox('Gender', ['Perempuan', 'Laki-laki'], index=0)
+    gender_label = st.selectbox('Jenis kelamin', ['Perempuan', 'Laki-laki'], index=0)
     gender = {'Perempuan': 0, 'Laki-laki': 1}[gender_label]
-    age_at_enrollment = st.slider('Age_at_enrollment', 15, 70, 20)
+    age_at_enrollment = st.slider('Usia saat enrollment', 15, 70, 20)
 with col2:
     nacionality = select_from_dict(
-        'Nacionality',
+        'Kewarganegaraan',
         {1: 'Portuguese', 2: 'German', 6: 'Spanish', 11: 'Italian',
          13: 'Dutch', 14: 'English', 17: 'Lithuanian', 21: 'Angolan',
          22: 'Cape Verdean', 24: 'Guinean', 25: 'Mozambican',
@@ -94,14 +94,14 @@ with col2:
          108: 'Cuban', 109: 'Colombian'},
         default=1,
     )
-    international = 1 if st.toggle('International (Ya/Tidak)', value=False) else 0
+    international = 1 if st.toggle('Mahasiswa internasional (Ya/Tidak)', value=False) else 0
 
 # 2) Jalur masuk
 st.subheader('Jalur masuk')
 col1, col2 = st.columns(2)
 with col1:
     course = select_from_dict(
-        'Course',
+        'Program studi',
         {33: 'Biofuel Production Technologies',
          171: 'Animation and Multimedia Design',
          8014: 'Social Service (evening)', 9003: 'Agronomy',
@@ -115,7 +115,7 @@ with col1:
         default=9238,
     )
     application_mode = select_from_dict(
-        'Application_mode',
+        'Jalur pendaftaran',
         {1: '1st phase - general', 2: 'Ordinance 612/93',
          5: '1st phase - Azores special',
          7: 'Holders of other higher courses', 10: 'Ordinance 854-B/99',
@@ -128,14 +128,14 @@ with col1:
          57: 'Change of institution/course (International)'},
         default=17,
     )
-    application_order = st.slider('Application_order', 0, 9, 1)
+    application_order = st.slider('Urutan pilihan program studi (0 = pilihan pertama)', 0, 9, 1)
 with col2:
     daytime_label = st.selectbox(
-        'Daytime_evening_attendance', ['Daytime', 'Evening'], index=0
+        'Waktu kuliah', ['Daytime', 'Evening'], index=0
     )
     daytime_evening_attendance = {'Daytime': 1, 'Evening': 0}[daytime_label]
     previous_qualification = select_from_dict(
-        'Previous_qualification',
+        'Pendidikan sebelumnya',
         {1: 'Secondary education', 2: "Higher education - bachelor's",
          3: 'Higher education - degree', 4: "Higher education - master's",
          5: 'Higher education - doctorate', 6: 'Frequency of higher education',
@@ -149,10 +149,10 @@ with col2:
         default=1,
     )
     previous_qualification_grade = st.slider(
-        'Previous_qualification_grade', 0.0, 200.0, 133.1, step=0.1
+        'Nilai pendidikan sebelumnya (0-200)', 0.0, 200.0, 133.1, step=0.1
     )
     admission_grade = st.slider(
-        'Admission_grade', 0.0, 200.0, 126.1, step=0.1
+        'Nilai masuk (0-200)', 0.0, 200.0, 126.1, step=0.1
     )
 
 # 3) Keluarga & sosial ekonomi
@@ -160,25 +160,25 @@ st.subheader('Keluarga & sosial ekonomi')
 col1, col2 = st.columns(2)
 with col1:
     mothers_qualification = select_code(
-        'Mothers_qualification',
+        'Pendidikan ibu (kode kategori)',
         [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 14, 18, 19, 22, 26, 27, 29, 30,
          34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44],
         default=19,
     )
     fathers_qualification = select_code(
-        'Fathers_qualification',
+        'Pendidikan ayah (kode kategori)',
         [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 18, 19, 20, 22, 25, 26,
          27, 29, 30, 31, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44],
         default=19,
     )
     mothers_occupation = select_code(
-        'Mothers_occupation',
+        'Pekerjaan ibu (kode kategori)',
         [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 90, 99, 122, 123, 125, 131, 132,
          134, 141, 143, 144, 151, 152, 153, 171, 173, 175, 191, 192, 193, 194],
         default=5,
     )
     fathers_occupation = select_code(
-        'Fathers_occupation',
+        'Pekerjaan ayah (kode kategori)',
         [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 90, 99, 101, 102, 103, 112, 114,
          121, 122, 123, 124, 131, 132, 134, 135, 141, 143, 144, 151, 152,
          153, 154, 161, 163, 171, 172, 174, 175, 181, 182, 183, 192, 193,
@@ -186,57 +186,57 @@ with col1:
         default=7,
     )
 with col2:
-    displaced = select_ya_tidak('Displaced', default_ya=True)
+    displaced = select_ya_tidak('Pindahan dari daerah/negara lain (Displaced)', default_ya=True)
     educational_special_needs = select_ya_tidak(
-        'Educational_special_needs', default_ya=False
+        'Kebutuhan pendidikan khusus', default_ya=False
     )
-    debtor = select_ya_tidak('Debtor', default_ya=False)
+    debtor = select_ya_tidak('Memiliki tunggakan (debtor)', default_ya=False)
     tuition_fees_up_to_date = select_ya_tidak(
-        'Tuition_fees_up_to_date', default_ya=True
+        'SPP lunas tepat waktu', default_ya=True
     )
-    scholarship_holder = select_ya_tidak('Scholarship_holder', default_ya=False)
+    scholarship_holder = select_ya_tidak('Penerima beasiswa', default_ya=False)
 
 # 4) Performa semester 1 & 2
 col1, col2 = st.columns(2)
 with col1:
     st.subheader('Performa semester 1')
     units_1st_sem_credited = st.number_input(
-        'Curricular_units_1st_sem_credited', 0, 30, 0
+        'Unit ter-kredit semester 1', 0, 30, 0
     )
     units_1st_sem_enrolled = st.number_input(
-        'Curricular_units_1st_sem_enrolled', 0, 30, 6
+        'Unit diikuti semester 1', 0, 30, 6
     )
     units_1st_sem_evaluations = st.number_input(
-        'Curricular_units_1st_sem_evaluations', 0, 60, 8
+        'Jumlah evaluasi semester 1', 0, 60, 8
     )
     units_1st_sem_approved = st.number_input(
-        'Curricular_units_1st_sem_approved', 0, 30, 5
+        'Unit lulus semester 1', 0, 30, 5
     )
     units_1st_sem_grade = st.slider(
-        'Curricular_units_1st_sem_grade', 0.0, 20.0, 12.29, step=0.1
+        'Nilai rata-rata semester 1 (0-20)', 0.0, 20.0, 12.29, step=0.1
     )
     units_1st_sem_without_evaluations = st.number_input(
-        'Curricular_units_1st_sem_without_evaluations', 0, 20, 0
+        'Unit tanpa evaluasi semester 1', 0, 20, 0
     )
 with col2:
     st.subheader('Performa semester 2')
     units_2nd_sem_credited = st.number_input(
-        'Curricular_units_2nd_sem_credited', 0, 30, 0
+        'Unit ter-kredit semester 2', 0, 30, 0
     )
     units_2nd_sem_enrolled = st.number_input(
-        'Curricular_units_2nd_sem_enrolled', 0, 30, 6
+        'Unit diikuti semester 2', 0, 30, 6
     )
     units_2nd_sem_evaluations = st.number_input(
-        'Curricular_units_2nd_sem_evaluations', 0, 60, 8
+        'Jumlah evaluasi semester 2', 0, 60, 8
     )
     units_2nd_sem_approved = st.number_input(
-        'Curricular_units_2nd_sem_approved', 0, 30, 5
+        'Unit lulus semester 2', 0, 30, 5
     )
     units_2nd_sem_grade = st.slider(
-        'Curricular_units_2nd_sem_grade', 0.0, 20.0, 12.20, step=0.1
+        'Nilai rata-rata semester 2 (0-20)', 0.0, 20.0, 12.20, step=0.1
     )
     units_2nd_sem_without_evaluations = st.number_input(
-        'Curricular_units_2nd_sem_without_evaluations', 0, 20, 0
+        'Unit tanpa evaluasi semester 2', 0, 20, 0
     )
 
 # 5) Kondisi makro saat enrollment
@@ -248,14 +248,14 @@ st.caption(
 col1, col2, col3 = st.columns(3)
 with col1:
     unemployment_rate = st.number_input(
-        'Unemployment_rate', 0.0, 30.0, 11.1, step=0.1
+        'Tingkat pengangguran saat enrollment (%)', 0.0, 30.0, 11.1, step=0.1
     )
 with col2:
     inflation_rate = st.number_input(
-        'Inflation_rate', -10.0, 20.0, 1.4, step=0.1
+        'Inflasi saat enrollment (%)', -10.0, 20.0, 1.4, step=0.1
     )
 with col3:
-    gdp = st.number_input('GDP', -10.0, 10.0, 0.32, step=0.01, format='%.2f')
+    gdp = st.number_input('Pertumbuhan GDP saat enrollment (%)', -10.0, 10.0, 0.32, step=0.01, format='%.2f')
 
 if not MODEL_PATH.exists():
     st.error(
