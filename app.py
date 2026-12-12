@@ -95,7 +95,7 @@ with col1:
     )
     gender_label = st.selectbox('Jenis kelamin', ['Perempuan', 'Laki-laki'], index=0)
     gender = {'Perempuan': 0, 'Laki-laki': 1}[gender_label]
-    age_at_enrollment = st.slider('Usia saat enrollment', 15, 70, 20)
+    age_at_enrollment = st.number_input('Usia saat enrollment', 15, 70, 20)
 with col2:
     nacionality = select_from_dict(
         'Kewarganegaraan',
@@ -141,7 +141,7 @@ with col1:
          57: 'Change of institution/course (International)'},
         default=17,
     )
-    application_order = st.slider('Urutan pilihan program studi (0 = pilihan pertama)', 0, 9, 1)
+    application_order = st.number_input('Urutan pilihan program studi (0 = pilihan pertama)', 0, 9, 1)
 with col2:
     daytime_label = st.selectbox(
         'Waktu kuliah', ['Daytime', 'Evening'], index=0
@@ -161,11 +161,11 @@ with col2:
          43: 'Higher education master 2nd cycle'},
         default=1,
     )
-    previous_qualification_grade = st.slider(
-        'Nilai pendidikan sebelumnya (0-200)', 0.0, 200.0, 133.1, step=0.1
+    previous_qualification_grade = st.number_input(
+        'Nilai pendidikan sebelumnya (0-200)', 0.0, 200.0, 133.1, step=0.1, format='%.2f'
     )
-    admission_grade = st.slider(
-        'Nilai masuk (0-200)', 0.0, 200.0, 126.1, step=0.1
+    admission_grade = st.number_input(
+        'Nilai masuk (0-200)', 0.0, 200.0, 126.1, step=0.1, format='%.2f'
     )
 
 # 3) Keluarga & sosial ekonomi
@@ -229,8 +229,8 @@ with col1:
     units_1st_sem_approved = st.number_input(
         'Unit lulus semester 1', 0, 30, 5
     )
-    units_1st_sem_grade = st.slider(
-        'Nilai rata-rata semester 1 (0-20)', 0.0, 20.0, 12.29, step=0.1
+    units_1st_sem_grade = st.number_input(
+        'Nilai rata-rata semester 1 (0-20)', 0.0, 20.0, 12.29, step=0.1, format='%.2f'
     )
     units_1st_sem_without_evaluations = st.number_input(
         'Unit tanpa evaluasi semester 1', 0, 20, 0
@@ -249,8 +249,8 @@ with col2:
     units_2nd_sem_approved = st.number_input(
         'Unit lulus semester 2', 0, 30, 5
     )
-    units_2nd_sem_grade = st.slider(
-        'Nilai rata-rata semester 2 (0-20)', 0.0, 20.0, 12.20, step=0.1
+    units_2nd_sem_grade = st.number_input(
+        'Nilai rata-rata semester 2 (0-20)', 0.0, 20.0, 12.20, step=0.1, format='%.2f'
     )
     units_2nd_sem_without_evaluations = st.number_input(
         'Unit tanpa evaluasi semester 2', 0, 20, 0
@@ -348,7 +348,7 @@ if st.button('Prediksi risiko dropout', type='primary'):
     p1 = float(proba[0][class_index])
 
     st.subheader('Hasil prediksi')
-    st.metric('Skor dropout', f'{p1 * 100:.1f}%')
+    st.metric('Probabilitas dropout', f'{p1 * 100:.1f}%')
     st.write('Prediksi status: **{}**'.format('Dropout' if p1 >= 0.5 else 'Graduate'))
     st.progress(min(p1, 1.0))
     if p1 < 0.30:
