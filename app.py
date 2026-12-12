@@ -5,6 +5,7 @@ Cara menjalankan lokal:
     streamlit run app.py
 """
 
+import json
 from pathlib import Path
 
 import joblib
@@ -35,6 +36,11 @@ CATEGORICAL_FEATURES = [
 FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 
 MODEL_PATH = Path(__file__).resolve().parent / 'model' / 'attrition_pipeline.joblib'
+CATEGORY_PATH = Path(__file__).resolve().parent / 'data' / 'category_labels.json'
+if not CATEGORY_PATH.exists():
+    st.error('Kamus kategori belum tersedia. Sertakan data/category_labels.json saat deploy.')
+    st.stop()
+CATEGORY_LABELS = json.loads(CATEGORY_PATH.read_text(encoding='utf-8'))
 
 
 @st.cache_resource
@@ -50,12 +56,12 @@ def select_from_dict(label, mapping, default):
     )
 
 
-def select_code(label, codes, default):
+def select_code(label, codes, default, field):
     selected = st.selectbox(
         label, codes, index=codes.index(default),
-        format_func=lambda code: f'Kode {code}',
+        format_func=lambda code: f'{CATEGORY_LABELS[field][str(code)]} (kode {code})',
     )
-    st.caption('Kode kategori resmi dataset')
+    st.caption('Label kategori mengikuti sumber UCI; kode asli tetap dipakai model.')
     return selected
 
 
@@ -68,6 +74,11 @@ st.title('Prediksi Risiko Dropout — Jaya Jaya Institut')
 st.write(
     'Alat bantu untuk memprioritaskan bimbingan mahasiswa, '
     'bukan keputusan otomatis.'
+)
+st.warning(
+    'Gunakan setelah hasil semester 1 dan 2 sudah lengkap. Model ini belum diuji '
+    'untuk prediksi saat pendaftaran atau akhir semester 1. Nilai awal form hanya '
+    'contoh; ganti dengan data mahasiswa sebelum memakai hasilnya.'
 )
 
 # 1) Profil mahasiswa
@@ -164,18 +175,21 @@ with col1:
         [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 14, 18, 19, 22, 26, 27, 29, 30,
          34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44],
         default=19,
+        field='Mothers_qualification',
     )
     fathers_qualification = select_code(
         'Pendidikan ayah (kode kategori)',
         [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 18, 19, 20, 22, 25, 26,
          27, 29, 30, 31, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44],
         default=19,
+        field='Fathers_qualification',
     )
     mothers_occupation = select_code(
         'Pekerjaan ibu (kode kategori)',
         [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 90, 99, 122, 123, 125, 131, 132,
          134, 141, 143, 144, 151, 152, 153, 171, 173, 175, 191, 192, 193, 194],
         default=5,
+        field='Mothers_occupation',
     )
     fathers_occupation = select_code(
         'Pekerjaan ayah (kode kategori)',
@@ -184,9 +198,11 @@ with col1:
          153, 154, 161, 163, 171, 172, 174, 175, 181, 182, 183, 192, 193,
          194, 195],
         default=7,
+        field='Fathers_occupation',
     )
 with col2:
-    displaced = select_ya_tidak('Pindahan dari daerah/negara lain (Displaced)', default_ya=True)
+    displaced = select_ya_tidak('Status displaced pada catatan institusi', default_ya=True)
+    st.caption('Gunakan kode asal institusi; fitur ini tidak otomatis berarti mahasiswa transfer atau internasional.')
     educational_special_needs = select_ya_tidak(
         'Kebutuhan pendidikan khusus', default_ya=False
     )
@@ -266,7 +282,19 @@ if not MODEL_PATH.exists():
 
 model = load_model()
 
+semester_complete = st.checkbox('Saya sudah mengisi hasil semester 1 dan 2 yang lengkap dari catatan mahasiswa.')
+
 if st.button('Prediksi risiko dropout', type='primary'):
+    if not semester_complete:
+        st.error('Lengkapi data kedua semester dan centang konfirmasi sebelum memprediksi.')
+        st.stop()
+    for semester, enrolled, approved, without in (
+        (1, units_1st_sem_enrolled, units_1st_sem_approved, units_1st_sem_without_evaluations),
+        (2, units_2nd_sem_enrolled, units_2nd_sem_approved, units_2nd_sem_without_evaluations),
+    ):
+        if approved > enrolled or without > enrolled or approved + without > enrolled:
+            st.error(f'Data semester {semester} tidak konsisten: unit lulus dan unit tanpa evaluasi harus berada dalam jumlah unit yang diikuti.')
+            st.stop()
     row = {
         'Application_order': application_order,
         'Daytime_evening_attendance': daytime_evening_attendance,
@@ -323,6 +351,7 @@ if st.button('Prediksi risiko dropout', type='primary'):
     else:
         risk_text = 'Risiko tinggi — prioritaskan bimbingan'
     st.write(f'**{risk_text}**')
+    st.caption('Batas 30% dan 50% adalah aturan prioritas tampilan, bukan tingkat risiko yang sudah dikalibrasi.')
     st.info(
         'Skor adalah prioritas percakapan bimbingan, bukan keputusan '
         'otomatis; periksa konteks mahasiswa sebelum tindakan.'
