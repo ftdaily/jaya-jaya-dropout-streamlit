@@ -1,4 +1,4 @@
-"""Prediksi Risiko Dropout — Jaya Jaya Institut (Streamlit).
+"""Prediksi Risiko Dropout: Jaya Jaya Institut (Streamlit).
 
 Cara menjalankan lokal:
     pip install -r requirements.txt
@@ -12,7 +12,7 @@ import joblib
 import pandas as pd
 import streamlit as st
 
-st.set_page_config(page_title='Prediksi Risiko Dropout — Jaya Jaya Institut', layout='wide')
+st.set_page_config(page_title='Prediksi Risiko Dropout: Jaya Jaya Institut', layout='wide')
 
 NUMERIC_FEATURES = [
     'Application_order', 'Daytime_evening_attendance', 'Previous_qualification_grade',
@@ -61,7 +61,6 @@ def select_code(label, codes, default, field):
         label, codes, index=codes.index(default),
         format_func=lambda code: f'{CATEGORY_LABELS[field][str(code)]} (kode {code})',
     )
-    st.caption('Label kategori mengikuti sumber UCI; kode asli tetap dipakai model.')
     return selected
 
 
@@ -70,16 +69,8 @@ def select_ya_tidak(label, default_ya):
     return 1 if selected == 'Ya' else 0
 
 
-st.title('Prediksi Risiko Dropout — Jaya Jaya Institut')
-st.write(
-    'Alat bantu untuk memprioritaskan bimbingan mahasiswa, '
-    'bukan keputusan otomatis.'
-)
-st.warning(
-    'Gunakan setelah hasil semester 1 dan 2 sudah lengkap. Model ini belum diuji '
-    'untuk prediksi saat pendaftaran atau akhir semester 1. Nilai awal form hanya '
-    'contoh; ganti dengan data mahasiswa sebelum memakai hasilnya.'
-)
+st.title('Prediksi Risiko Dropout')
+st.caption('Jaya Jaya Institut. Isi setelah semester 1 dan 2 selesai.')
 
 # 1) Profil mahasiswa
 st.subheader('Profil mahasiswa')
@@ -201,8 +192,7 @@ with col1:
         field='Fathers_occupation',
     )
 with col2:
-    displaced = select_ya_tidak('Status displaced pada catatan institusi', default_ya=True)
-    st.caption('Gunakan kode asal institusi; fitur ini tidak otomatis berarti mahasiswa transfer atau internasional.')
+    displaced = select_ya_tidak('Status displaced', default_ya=True)
     educational_special_needs = select_ya_tidak(
         'Kebutuhan pendidikan khusus', default_ya=False
     )
@@ -256,22 +246,18 @@ with col2:
     )
 
 # 5) Kondisi makro saat enrollment
-st.subheader('Kondisi makro saat enrollment')
-st.caption(
-    'Variabel konteks tahun enrollment, isi dengan nilai tahun '
-    'mahasiswa masuk (default median dataset).'
-)
+st.subheader('Data ekonomi tahun masuk')
 col1, col2, col3 = st.columns(3)
 with col1:
     unemployment_rate = st.number_input(
-        'Tingkat pengangguran saat enrollment (%)', 0.0, 30.0, 11.1, step=0.1
+        'Pengangguran (%)', 0.0, 30.0, 11.1, step=0.1
     )
 with col2:
     inflation_rate = st.number_input(
-        'Inflasi saat enrollment (%)', -10.0, 20.0, 1.4, step=0.1
+        'Inflasi (%)', -10.0, 20.0, 1.4, step=0.1
     )
 with col3:
-    gdp = st.number_input('Pertumbuhan GDP saat enrollment (%)', -10.0, 10.0, 0.32, step=0.01, format='%.2f')
+    gdp = st.number_input('Pertumbuhan GDP (%)', -10.0, 10.0, 0.32, step=0.01, format='%.2f')
 
 if not MODEL_PATH.exists():
     st.error(
@@ -282,18 +268,26 @@ if not MODEL_PATH.exists():
 
 model = load_model()
 
-semester_complete = st.checkbox('Saya sudah mengisi hasil semester 1 dan 2 yang lengkap dari catatan mahasiswa.')
+with st.expander('Catatan penggunaan'):
+    st.markdown(
+        '- Nilai awal hanya contoh. Ganti dengan data mahasiswa.\n'
+        '- Model memakai hasil kedua semester. Hasilnya bahan pertimbangan bimbingan.\n'
+        '- Batas 30% dan 50% adalah aturan tampilan, belum dikalibrasi.\n'
+        '- Label kategori mengikuti UCI. Status displaced mengikuti catatan institusi.'
+    )
+
+semester_complete = st.checkbox('Semester 1 dan 2 sudah lengkap')
 
 if st.button('Prediksi risiko dropout', type='primary'):
     if not semester_complete:
-        st.error('Lengkapi data kedua semester dan centang konfirmasi sebelum memprediksi.')
+        st.error('Centang dulu: semester 1 dan 2 sudah lengkap.')
         st.stop()
     for semester, enrolled, approved, without in (
         (1, units_1st_sem_enrolled, units_1st_sem_approved, units_1st_sem_without_evaluations),
         (2, units_2nd_sem_enrolled, units_2nd_sem_approved, units_2nd_sem_without_evaluations),
     ):
         if approved > enrolled or without > enrolled or approved + without > enrolled:
-            st.error(f'Data semester {semester} tidak konsisten: unit lulus dan unit tanpa evaluasi harus berada dalam jumlah unit yang diikuti.')
+            st.error(f'Data semester {semester} tidak konsisten. Unit lulus dan tanpa evaluasi tidak boleh melebihi unit yang diikuti.')
             st.stop()
     row = {
         'Application_order': application_order,
@@ -345,14 +339,9 @@ if st.button('Prediksi risiko dropout', type='primary'):
     st.metric('Probabilitas dropout', f'{p1 * 100:.1f}%')
     st.progress(min(p1, 1.0))
     if p1 < 0.30:
-        risk_text = 'Risiko rendah — pantau berkala'
+        risk_text = 'Risiko rendah. Pantau berkala.'
     elif p1 < 0.50:
-        risk_text = 'Risiko sedang — cek dan tawarkan dukungan'
+        risk_text = 'Risiko sedang. Cek dan tawarkan dukungan.'
     else:
-        risk_text = 'Risiko tinggi — prioritaskan bimbingan'
+        risk_text = 'Risiko tinggi. Prioritaskan bimbingan.'
     st.write(f'**{risk_text}**')
-    st.caption('Batas 30% dan 50% adalah aturan prioritas tampilan, bukan tingkat risiko yang sudah dikalibrasi.')
-    st.info(
-        'Skor adalah prioritas percakapan bimbingan, bukan keputusan '
-        'otomatis; periksa konteks mahasiswa sebelum tindakan.'
-    )
