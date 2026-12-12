@@ -36,7 +36,7 @@ CATEGORICAL_FEATURES = [
 ]
 FEATURES = NUMERIC_FEATURES + CATEGORICAL_FEATURES
 
-MODEL_PATH = Path(__file__).resolve().parent / 'model' / 'attrition_pipeline.joblib'
+MODEL_PATH = Path(__file__).resolve().parent / 'model' / 'dropout_pipeline.joblib'
 CATEGORY_PATH = Path(__file__).resolve().parent / 'data' / 'category_labels.json'
 if not CATEGORY_PATH.exists():
     st.error('Kamus kategori belum tersedia. Sertakan data/category_labels.json saat deploy.')
@@ -68,6 +68,16 @@ def select_code(label, codes, default, field):
 def select_ya_tidak(label, default_ya):
     selected = st.selectbox(label, ['Tidak', 'Ya'], index=1 if default_ya else 0)
     return 1 if selected == 'Ya' else 0
+
+
+def prepare_input(row, model):
+    """Periksa fitur form dan ikuti urutan kolom pipeline yang dilatih."""
+    expected = list(model.feature_names_in_)
+    missing = sorted(set(expected) - set(row))
+    extra = sorted(set(row) - set(expected))
+    if missing or extra:
+        raise ValueError(f'Fitur tidak sesuai model. Kurang: {missing}; berlebih: {extra}.')
+    return pd.DataFrame([row])[expected]
 
 
 st.title('Prediksi Risiko Dropout')
@@ -262,12 +272,15 @@ with col3:
 
 if not MODEL_PATH.exists():
     st.error(
-        'File model tidak ditemukan: model/attrition_pipeline.joblib. '
+        'File model tidak ditemukan: model/dropout_pipeline.joblib. '
         'Pastikan file model tersedia di folder model/ pada direktori aplikasi.'
     )
     st.stop()
 
 model = load_model(hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest())
+if list(model.feature_names_in_) != FEATURES:
+    st.error('Daftar fitur form berbeda dari model. Gunakan aplikasi dan model dari versi yang sama.')
+    st.stop()
 
 with st.expander('Catatan penggunaan'):
     st.markdown(
@@ -284,13 +297,6 @@ if st.button('Prediksi risiko dropout', type='primary'):
     if not semester_complete:
         st.error('Centang dulu: semester 1 dan 2 sudah lengkap.')
         st.stop()
-    for semester, enrolled, approved, without in (
-        (1, units_1st_sem_enrolled, units_1st_sem_approved, units_1st_sem_without_evaluations),
-        (2, units_2nd_sem_enrolled, units_2nd_sem_approved, units_2nd_sem_without_evaluations),
-    ):
-        if approved > enrolled or without > enrolled or approved + without > enrolled:
-            st.error(f'Data semester {semester} tidak konsisten. Unit lulus dan tanpa evaluasi tidak boleh melebihi unit yang diikuti.')
-            st.stop()
     row = {
         'Application_order': application_order,
         'Daytime_evening_attendance': daytime_evening_attendance,
@@ -331,7 +337,11 @@ if st.button('Prediksi risiko dropout', type='primary'):
         'Mothers_occupation': mothers_occupation,
         'Fathers_occupation': fathers_occupation,
     }
-    features_df = pd.DataFrame([row])[FEATURES]
+    try:
+        features_df = prepare_input(row, model)
+    except ValueError as error:
+        st.error(str(error))
+        st.stop()
     proba = model.predict_proba(features_df)
     classes = list(getattr(model, 'classes_', [0, 1]))
     class_index = classes.index(1) if 1 in classes else 1
